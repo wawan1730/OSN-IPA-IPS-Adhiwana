@@ -775,7 +775,7 @@
 const STORAGE_KEY = "osn_sd_master_adhiwana_1000q_v1";
 const SYNC_URL_KEY = "osn_sd_master_adhiwana_sync_url_v1";
 // Opsional: isi URL Web App Google Apps Script di bawah ini sebelum upload ke GitHub Pages (index.html)
-const DEFAULT_SYNC_URL = "const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycbwuKMBqJSLcG6NmkaVpUSttucM16A6-_-NTWWYuIojgit07YZgZApKQh19m8Ggm31IQog/exec";
+const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycbwuKMBqJSLcG6NmkaVpUSttucM16A6-_-NTWWYuIojgit07YZgZApKQh19m8Ggm31IQog/exec";
 
 const APPS_SCRIPT_TEMPLATE = `function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -997,7 +997,10 @@ function getProf(pid = activeChildId) { return state.profiles[pid]; }
 // ==================== 3. CLOUD SYNC (GOOGLE SHEETS) ====================
 function getSyncUrl() {
   try {
-    return (localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL || "").trim();
+    const saved = (localStorage.getItem(SYNC_URL_KEY) || "").trim();
+    if (saved && saved.startsWith("https://") && !saved.includes("](")) return saved;
+    if (saved && saved.includes("](")) localStorage.removeItem(SYNC_URL_KEY);
+    return (DEFAULT_SYNC_URL || "").trim();
   } catch (e) {
     return (DEFAULT_SYNC_URL || "").trim();
   }
@@ -1356,6 +1359,8 @@ function renderStudentDashboard(stats) {
     </div>`;
   }).join("");
 
+  if (typeof Chart !== "undefined") {
+  try {
   const rCtx = document.getElementById("studentRadarChart").getContext("2d");
   if (studentRadarChartInstance) studentRadarChartInstance.destroy();
   studentRadarChartInstance = new Chart(rCtx, {
@@ -1432,6 +1437,8 @@ function renderStudentDashboard(stats) {
         plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
       }
     });
+  }
+  } catch (e) {}
   }
 }
 
@@ -2045,6 +2052,8 @@ function renderParentView(stats) {
     </tbody>
   </table>`;
 
+  if (typeof Chart !== "undefined") {
+  try {
   const prCtx = document.getElementById("parentRadarChart").getContext("2d");
   if (parentRadarChartInstance) parentRadarChartInstance.destroy();
   parentRadarChartInstance = new Chart(prCtx, {
@@ -2077,6 +2086,8 @@ function renderParentView(stats) {
       plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
     }
   });
+  } catch (e) {}
+  }
 
   const feed = document.getElementById("parentHistoryFeed");
   if (prof.examHistory.length === 0) {
@@ -2348,7 +2359,10 @@ function renderAll() {
 }
 
 // ==================== 9. EVENT LISTENERS ====================
-document.addEventListener("DOMContentLoaded", () => {
+let __appInitialized = false;
+function initApp() {
+  if (__appInitialized) return;
+  __appInitialized = true;
   populateTopicSelectsForChild();
   document.getElementById("appsScriptCode").value = APPS_SCRIPT_TEMPLATE;
 
@@ -2589,7 +2603,12 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAll();
   if (getSyncUrl()) syncPullFromSheets(true);
   else updateSyncBadge("local", "Status: Mode Lokal (belum terhubung ke Google Sheets).");
-});
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
 </script>
 </body>
 </html>
