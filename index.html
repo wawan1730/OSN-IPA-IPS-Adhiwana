@@ -578,9 +578,32 @@
           </div>
         </div>
 
-        <div class="card p-5">
-          <h3 class="text-base font-extrabold text-slate-900 mb-1">Log Aktivitas Belajar Kronologis</h3>
-          <p class="text-xs text-slate-500 mb-4">Seluruh riwayat latihan dan simulasi tryout yang telah dikerjakan.</p>
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 mb-1">📋 Seluruh Riwayat Tes &amp; Latihan Anak</h3>
+              <p class="text-xs text-slate-500">Menampilkan semua sesi tes dari yang terbaru hingga terlama. Klik <strong>Lihat Detail</strong> pada tes mana saja untuk memeriksa jawaban &amp; pembahasan tiap soal.</p>
+            </div>
+            <button id="btnParentRefreshHistory" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+              🔄 Tarik Data Terbaru Cloud
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <select id="parentHistChildFilter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white text-slate-700">
+              <option value="ACTIVE">Anak yang Dipilih Saat Ini</option>
+              <option value="ALL">Semua Anak (Ghazi + Arsya)</option>
+            </select>
+            <select id="parentHistModeFilter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white text-slate-700">
+              <option value="ALL">Semua Mode Tes</option>
+              <option value="PRACTICE">Latihan Mandiri Saja</option>
+              <option value="SIMULATION">Tryout Simulasi Saja</option>
+            </select>
+            <input id="parentHistSearch" type="text" placeholder="Cari topik, judul, atau tanggal..." class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+          </div>
+
+          <div id="parentHistSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center"></div>
+
           <div id="parentHistoryFeed" class="space-y-3"></div>
         </div>
       </div>
@@ -767,6 +790,30 @@
     </div>
   </div>
 
+  <!-- PARENT SESSION DETAIL MODAL -->
+  <div id="parentReviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50">
+        <div>
+          <span id="pRevBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 mb-1">DETAIL TES</span>
+          <h3 id="pRevTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Judul Sesi</h3>
+          <p id="pRevMeta" class="text-xs text-slate-600 mt-0.5">Info sesi</p>
+        </div>
+        <button id="btnCloseParentReview" type="button" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold shrink-0">✕ Tutup</button>
+      </div>
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button data-prfilter="ALL" type="button" class="prfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Semua</button>
+          <button data-prfilter="WRONG" type="button" class="prfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Hanya Salah</button>
+          <button data-prfilter="CORRECT" type="button" class="prfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Hanya Benar</button>
+          <button data-prfilter="HOTS" type="button" class="prfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Hanya HOTS</button>
+        </div>
+        <div id="pRevScorePill" class="text-xs font-extrabold text-slate-800"></div>
+      </div>
+      <div id="parentReviewList" class="p-4 sm:p-5 overflow-y-auto space-y-3 bg-slate-50/50"></div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-lg"></div>
 
@@ -775,12 +822,45 @@
 const STORAGE_KEY = "osn_sd_master_adhiwana_1000q_v1";
 const SYNC_URL_KEY = "osn_sd_master_adhiwana_sync_url_v1";
 // Opsional: isi URL Web App Google Apps Script di bawah ini sebelum upload ke GitHub Pages (index.html)
-const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycby4uO38_7t6tkd6YQ0FwVRwxcGrS-ag5arQVNLWhrubRSS6zsfpRt4bLuyw4ZBD_Itmsw/exec";
+const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycbwuKMBqJSLcG6NmkaVpUSttucM16A6-_-NTWWYuIojgit07YZgZApKQh19m8Ggm31IQog/exec";
 
-const APPS_SCRIPT_TEMPLATE = `function doGet(e) {
+const APPS_SCRIPT_TEMPLATE = `function readStateJson_(sheet) {
+  var chunkCount = Number(sheet.getRange("B1").getValue() || 0);
+  if (chunkCount > 0) {
+    var vals = sheet.getRange(2, 2, chunkCount, 1).getValues();
+    return vals.map(function(r) { return r[0] || ""; }).join("");
+  }
+  return sheet.getRange("A1").getValue() || "";
+}
+
+function writeStateJson_(sheet, jsonStr) {
+  var CHUNK = 40000;
+  var chunks = [];
+  for (var i = 0; i < jsonStr.length; i += CHUNK) {
+    chunks.push([jsonStr.substring(i, i + CHUNK)]);
+  }
+  sheet.clearContents();
+  sheet.getRange("B1").setValue(chunks.length);
+  if (chunks.length > 0) {
+    sheet.getRange(2, 2, chunks.length, 1).setValues(chunks);
+  }
+  sheet.getRange("A1").setValue(jsonStr.length <= 45000 ? jsonStr : "");
+  sheet.getRange("A2").setValue("Last Sync: " + new Date().toISOString());
+}
+
+function mergeHistory_(oldArr, newArr) {
+  var map = {};
+  (oldArr || []).forEach(function(s) { if (s && s.id) map[s.id] = s; });
+  (newArr || []).forEach(function(s) { if (s && s.id) map[s.id] = s; });
+  return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) {
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
+function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var stateSheet = ss.getSheetByName("AppState") || ss.insertSheet("AppState");
-  var raw = stateSheet.getRange("A1").getValue();
+  var raw = readStateJson_(stateSheet);
   var out = raw ? raw : JSON.stringify({ empty: true });
   return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
@@ -789,8 +869,27 @@ function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var payload = JSON.parse(e.postData.contents);
   var stateSheet = ss.getSheetByName("AppState") || ss.insertSheet("AppState");
-  stateSheet.getRange("A1").setValue(JSON.stringify(payload.state));
-  stateSheet.getRange("A2").setValue("Last Sync: " + new Date().toISOString());
+
+  var existingRaw = readStateJson_(stateSheet);
+  var merged = payload.state;
+  if (existingRaw && !payload.forceReplace) {
+    try {
+      var prev = JSON.parse(existingRaw);
+      if (prev && prev.profiles && merged && merged.profiles) {
+        ["ghazi", "arsya"].forEach(function(pid) {
+          var op = prev.profiles[pid];
+          var np = merged.profiles[pid];
+          if (op && np) {
+            np.examHistory = mergeHistory_(op.examHistory, np.examHistory);
+            np.xp = Math.max(op.xp || 0, np.xp || 0);
+            np.streakDays = Math.max(op.streakDays || 0, np.streakDays || 0);
+          }
+        });
+      }
+    } catch (err) {}
+  }
+
+  writeStateJson_(stateSheet, JSON.stringify(merged));
 
   if (payload.latestSession) {
     var logSheet = ss.getSheetByName("Riwayat_Sesi") || ss.insertSheet("Riwayat_Sesi");
@@ -1033,14 +1132,105 @@ function updateSyncBadge(status, detailText) {
   if (info && detailText) info.textContent = detailText;
 }
 
-async function syncPushToSheets(latestSession = null, silent = false) {
+function compactSessionForCloud(sess) {
+  return {
+    ...sess,
+    details: (sess.details || []).map(d => ({
+      questionId: d.questionId,
+      topic: d.topic,
+      difficulty: d.difficulty,
+      correctOption: d.correctOption,
+      selectedOption: d.selectedOption,
+      isCorrect: d.isCorrect,
+      timeSpentSeconds: d.timeSpentSeconds || 0,
+      hesitationCount: d.hesitationCount || 0,
+      ...(String(d.questionId || "").startsWith("q_custom_") ? {
+        questionText: d.questionText,
+        options: d.options,
+        explanation: d.explanation
+      } : {})
+    }))
+  };
+}
+
+function hydrateSessionDetail(d, pid) {
+  if (d.questionText && d.options) return d;
+  const prof = state.profiles[pid];
+  const bank = (prof && prof.questions) || INITIAL_BANKS[pid] || [];
+  const found = bank.find(q => q.id === d.questionId) || (INITIAL_BANKS[pid] || []).find(q => q.id === d.questionId);
+  if (!found) {
+    return {
+      ...d,
+      questionText: d.questionText || "(Soal tidak ditemukan di bank soal)",
+      options: d.options || { A: "-", B: "-", C: "-", D: "-" },
+      explanation: d.explanation || "-"
+    };
+  }
+  return {
+    ...d,
+    topic: d.topic || found.topic,
+    difficulty: d.difficulty || found.difficulty,
+    questionText: found.questionText,
+    options: found.options,
+    correctOption: d.correctOption || found.correctOption,
+    explanation: found.explanation
+  };
+}
+
+function mergeExamHistories(localArr, remoteArr) {
+  const byId = new Map();
+  (remoteArr || []).forEach(s => { if (s && s.id) byId.set(s.id, s); });
+  (localArr || []).forEach(s => { if (s && s.id) byId.set(s.id, s); });
+  return Array.from(byId.values()).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
+function mergeRemoteIntoLocalState(remote) {
+  if (!remote || remote.empty || !remote.profiles) return;
+  if (remote.settings && remote.settings.parentPin && !state.settings.parentPin) {
+    state.settings.parentPin = remote.settings.parentPin;
+  }
+  ["ghazi", "arsya"].forEach(pid => {
+    const rp = remote.profiles[pid];
+    const lp = state.profiles[pid];
+    if (rp && lp) {
+      lp.examHistory = mergeExamHistories(lp.examHistory, rp.examHistory);
+      lp.xp = Math.max(lp.xp || 0, rp.xp || 0);
+      lp.streakDays = Math.max(lp.streakDays || 0, rp.streakDays || 0);
+      if (rp.lastActiveDate && (!lp.lastActiveDate || rp.lastActiveDate > lp.lastActiveDate)) {
+        lp.lastActiveDate = rp.lastActiveDate;
+      }
+      if (!lp.remedialMission && rp.remedialMission) lp.remedialMission = rp.remedialMission;
+      const remoteCustom = Array.isArray(rp.customQuestions) ? rp.customQuestions : [];
+      const localCustom = (lp.questions || []).filter(q => String(q.id).startsWith("q_custom_"));
+      const customMap = new Map();
+      remoteCustom.forEach(q => customMap.set(q.id, q));
+      localCustom.forEach(q => customMap.set(q.id, q));
+      lp.questions = [...Array.from(customMap.values()), ...JSON.parse(JSON.stringify(INITIAL_BANKS[pid]))];
+    }
+  });
+}
+
+async function syncPushToSheets(latestSession = null, silent = false, forceReplace = false) {
   const url = getSyncUrl();
   if (!url) {
     updateSyncBadge("local", "Status: Mode Lokal (belum terhubung ke Google Sheets).");
     return false;
   }
-  updateSyncBadge("syncing", "Mengirim data Ghazi & Arsya ke Google Sheets...");
+  updateSyncBadge("syncing", "Menyinkronkan seluruh riwayat Ghazi & Arsya ke Google Sheets...");
   try {
+    // Pull & merge dulu sebelum push agar riwayat dari gadget lain tidak tertimpa!
+    if (!forceReplace) {
+      try {
+        const sep = url.includes("?") ? "&" : "?";
+        const preRes = await fetch(url + sep + "action=load&t=" + Date.now());
+        if (preRes.ok) {
+          const preRemote = await preRes.json();
+          mergeRemoteIntoLocalState(preRemote);
+          saveState();
+        }
+      } catch (e) {}
+    }
+
     const compactProfiles = {};
     ["ghazi", "arsya"].forEach(pid => {
       const p = state.profiles[pid];
@@ -1048,12 +1238,13 @@ async function syncPushToSheets(latestSession = null, silent = false) {
         xp: p.xp,
         streakDays: p.streakDays,
         lastActiveDate: p.lastActiveDate,
-        examHistory: p.examHistory,
+        examHistory: (p.examHistory || []).map(compactSessionForCloud),
         remedialMission: p.remedialMission,
         customQuestions: p.questions.filter(q => String(q.id).startsWith("q_custom_"))
       };
     });
     const payload = {
+      forceReplace,
       state: { settings: state.settings || { parentPin: "" }, profiles: compactProfiles },
       latestSession
     };
@@ -1065,7 +1256,7 @@ async function syncPushToSheets(latestSession = null, silent = false) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     updateSyncBadge("connected", `Terhubung ke Google Sheets • Terakhir sinkron pukul ${nowStr}`);
-    if (!silent) showToast("Data Ghazi & Arsya berhasil dikirim ke Google Sheets!");
+    if (!silent) showToast("Seluruh riwayat Ghazi & Arsya berhasil disinkronkan ke Google Sheets!");
     return true;
   } catch (err) {
     updateSyncBadge("error", "Gagal mengirim ke Google Sheets. Periksa URL Web App & akses Anyone.");
@@ -1081,32 +1272,20 @@ async function syncPullFromSheets(silent = false) {
     if (!silent) showToast("Masukkan URL Google Apps Script di Mode Orang Tua → Sinkronisasi.");
     return false;
   }
-  updateSyncBadge("syncing", "Mengambil data terbaru dari Google Sheets...");
+  updateSyncBadge("syncing", "Mengambil seluruh riwayat terbaru dari Google Sheets...");
   try {
     const sep = url.includes("?") ? "&" : "?";
     const res = await fetch(url + sep + "action=load&t=" + Date.now());
     if (!res.ok) throw new Error("HTTP " + res.status);
     const remote = await res.json();
     if (remote && !remote.empty && remote.profiles) {
-      state.settings = remote.settings || { parentPin: "" };
-      ["ghazi", "arsya"].forEach(pid => {
-        const rp = remote.profiles[pid];
-        if (rp) {
-          state.profiles[pid].xp = rp.xp || 0;
-          state.profiles[pid].streakDays = rp.streakDays || 0;
-          state.profiles[pid].lastActiveDate = rp.lastActiveDate || null;
-          state.profiles[pid].examHistory = Array.isArray(rp.examHistory) ? rp.examHistory : [];
-          state.profiles[pid].remedialMission = rp.remedialMission || null;
-          const customQs = Array.isArray(rp.customQuestions) ? rp.customQuestions : [];
-          state.profiles[pid].questions = [...customQs, ...JSON.parse(JSON.stringify(INITIAL_BANKS[pid]))];
-        }
-      });
+      mergeRemoteIntoLocalState(remote);
       saveState();
       renderAll();
     }
     const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     updateSyncBadge("connected", `Terhubung ke Google Sheets • Terakhir sinkron pukul ${nowStr}`);
-    if (!silent) showToast("Data terbaru berhasil ditarik dari Google Sheets!");
+    if (!silent) showToast("Seluruh riwayat tes terbaru berhasil ditarik dari Google Sheets!");
     return true;
   } catch (err) {
     updateSyncBadge("error", "Gagal menarik data dari Google Sheets. Pastikan akses Web App disetel ke Anyone.");
@@ -1826,6 +2005,7 @@ function finishExam(autoSubmitted = false) {
 
   const sessionRecord = {
     id: "sess_" + Date.now(),
+    childId: exam.childId,
     studentName: cfg.name,
     subject: cfg.subject,
     dateLabel,
@@ -1892,7 +2072,8 @@ function renderReviewList() {
     return;
   }
 
-  container.innerHTML = list.map((d, idx) => {
+  container.innerHTML = list.map((rawD, idx) => {
+    const d = hydrateSessionDetail(rawD, currentReviewSession.childId || activeChildId);
     const statusCls = d.isCorrect ? "bg-emerald-100 text-emerald-800" : d.selectedOption ? "bg-rose-100 text-rose-800" : "bg-slate-200 text-slate-700";
     const statusTxt = d.isCorrect ? "✅ Benar" : d.selectedOption ? `❌ Salah (Jawab: ${d.selectedOption})` : "⚪ Kosong";
     return `<div class="card p-5 space-y-3">
@@ -2089,27 +2270,164 @@ function renderParentView(stats) {
   } catch (e) {}
   }
 
-  const feed = document.getElementById("parentHistoryFeed");
-  if (prof.examHistory.length === 0) {
-    feed.innerHTML = `<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">Belum ada aktivitas terekam untuk ${cfg.name}.</div>`;
-  } else {
-    feed.innerHTML = [...prof.examHistory].reverse().map(s => `
-      <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="text-xs text-slate-500">${escapeHtml(s.dateLabel)}</div>
-          <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(s.title)}</div>
-          <div class="text-xs text-slate-600 mt-0.5">Benar ${s.correctCount}/${s.totalQuestions} • Rata-rata ${s.avgTime} detik/soal ${s.hotsScore !== null ? "• HOTS " + s.hotsScore + "%" : ""}</div>
-        </div>
-        <div class="text-right">
-          <div class="text-xl font-extrabold ${s.score >= 75 ? "text-emerald-700" : "text-amber-700"}">${s.score}</div>
-          <div class="text-[11px] font-semibold text-slate-500">${s.mode === "SIMULATION" ? "Tryout Simulasi" : "Latihan Mandiri"}</div>
-        </div>
-      </div>
-    `).join("");
-  }
+  renderParentHistoryFeed();
 
   document.getElementById("bankListHeading").textContent = `Daftar Bank Soal ${cfg.subject} (${cfg.shortName})`;
   renderBankList();
+}
+
+let currentParentReviewSession = null;
+let currentParentReviewChildId = "ghazi";
+let currentParentReviewFilter = "ALL";
+
+function renderParentHistoryFeed() {
+  const feed = document.getElementById("parentHistoryFeed");
+  const summaryBar = document.getElementById("parentHistSummaryBar");
+  if (!feed) return;
+
+  const childScope = (document.getElementById("parentHistChildFilter") || { value: "ACTIVE" }).value;
+  const modeFilter = (document.getElementById("parentHistModeFilter") || { value: "ALL" }).value;
+  const qSearch = ((document.getElementById("parentHistSearch") || { value: "" }).value || "").trim().toLowerCase();
+
+  const childIds = childScope === "ALL" ? ["ghazi", "arsya"] : [activeChildId];
+  let allSessions = [];
+  childIds.forEach(pid => {
+    const pCfg = getCfg(pid);
+    const pProf = getProf(pid);
+    (pProf.examHistory || []).forEach(s => {
+      allSessions.push({
+        ...s,
+        _childId: s.childId || pid,
+        _childShort: pCfg.shortName,
+        _subjectShort: pCfg.subjectShort
+      });
+    });
+  });
+
+  // Sort newest first by session id (timestamp)
+  allSessions.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+
+  const filtered = allSessions.filter(s => {
+    if (modeFilter !== "ALL" && s.mode !== modeFilter) return false;
+    if (qSearch) {
+      const hay = `${s.title || ""} ${s.dateLabel || ""} ${s.studentName || ""} ${s._childShort} ${s._subjectShort}`.toLowerCase();
+      if (!hay.includes(qSearch)) return false;
+    }
+    return true;
+  });
+
+  if (summaryBar) {
+    const count = filtered.length;
+    const avgScore = count ? Math.round(filtered.reduce((acc, s) => acc + (s.score || 0), 0) / count) : 0;
+    const maxScore = count ? Math.max(...filtered.map(s => s.score || 0)) : 0;
+    const totalQs = filtered.reduce((acc, s) => acc + (s.totalQuestions || 0), 0);
+    summaryBar.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Total Tes Tampil</div><div class="text-base font-extrabold text-slate-900">${count} Sesi</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Rata-rata Skor</div><div class="text-base font-extrabold text-indigo-700">${avgScore}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Skor Tertinggi</div><div class="text-base font-extrabold text-emerald-700">${maxScore}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">Total Soal Dikerjakan</div><div class="text-base font-extrabold text-slate-900">${totalQs} Soal</div></div>
+    `;
+  }
+
+  if (filtered.length === 0) {
+    feed.innerHTML = `<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">Belum ada riwayat tes yang cocok dengan filter ini.</div>`;
+    return;
+  }
+
+  feed.innerHTML = filtered.map((s, idx) => {
+    const childBadge = s._childId === "arsya"
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">🔬 Arsya (IPA)</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">🧭 Ghazi (IPS)</span>`;
+    const modeBadge = s.mode === "SIMULATION"
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">🏆 Simulasi Tryout</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">📘 Latihan Mandiri</span>`;
+    return `
+      <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-bold text-slate-400">#${filtered.length - idx}</span>
+            ${childBadge}
+            ${modeBadge}
+            <span class="text-xs text-slate-500">${escapeHtml(s.dateLabel)}</span>
+          </div>
+          <div class="text-sm font-extrabold text-slate-900">${escapeHtml(s.title)}</div>
+          <div class="text-xs text-slate-600">Benar <strong>${s.correctCount}/${s.totalQuestions}</strong> • Salah ${s.wrongCount ?? (s.totalQuestions - s.correctCount)} • Rata-rata ${s.avgTime} dtk/soal ${s.hotsScore !== null && s.hotsScore !== undefined ? "• HOTS " + s.hotsScore + "%" : ""}</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <div class="text-2xl font-extrabold ${s.score >= 75 ? "text-emerald-700" : "text-amber-700"}">${s.score}</div>
+            <div class="text-[10px] font-semibold text-slate-500">SKOR</div>
+          </div>
+          <button type="button" data-prev-child="${s._childId}" data-prev-id="${escapeHtml(s.id)}" class="btn-parent-open-review px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs">
+            🔍 Lihat Detail
+          </button>
+        </div>
+      </div>`;
+  }).join("");
+
+  feed.querySelectorAll(".btn-parent-open-review").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pid = btn.dataset.prevChild;
+      const sid = btn.dataset.prevId;
+      const sess = (getProf(pid).examHistory || []).find(x => x.id === sid);
+      if (sess) openParentReviewModal(sess, pid);
+    });
+  });
+}
+
+function openParentReviewModal(session, pid) {
+  currentParentReviewSession = session;
+  currentParentReviewChildId = pid;
+  currentParentReviewFilter = "ALL";
+  const cfg = getCfg(pid);
+  document.getElementById("pRevBadge").textContent = `${cfg.name} • ${cfg.subject} • ${session.mode === "SIMULATION" ? "SIMULASI TRYOUT" : "LATIHAN MANDIRI"}`;
+  document.getElementById("pRevTitle").textContent = session.title;
+  document.getElementById("pRevMeta").textContent = `${session.dateLabel} • Benar ${session.correctCount}/${session.totalQuestions} • Rata-rata ${session.avgTime} dtk/soal${session.hotsScore !== null && session.hotsScore !== undefined ? " • Akurasi HOTS " + session.hotsScore + "%" : ""}`;
+  document.getElementById("pRevScorePill").textContent = `Skor Akhir: ${session.score}/100`;
+  document.getElementById("parentReviewModal").classList.remove("hidden");
+  renderParentReviewModalList();
+}
+
+function renderParentReviewModalList() {
+  if (!currentParentReviewSession) return;
+  document.querySelectorAll(".prfilter-btn").forEach(btn => {
+    const active = btn.dataset.prfilter === currentParentReviewFilter;
+    btn.className = `prfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+  });
+
+  let list = (currentParentReviewSession.details || []).map(d => hydrateSessionDetail(d, currentParentReviewChildId));
+  if (currentParentReviewFilter === "WRONG") list = list.filter(d => !d.isCorrect);
+  else if (currentParentReviewFilter === "CORRECT") list = list.filter(d => d.isCorrect);
+  else if (currentParentReviewFilter === "HOTS") list = list.filter(d => d.difficulty === "HOTS");
+
+  const box = document.getElementById("parentReviewList");
+  if (list.length === 0) {
+    box.innerHTML = `<div class="p-6 text-center text-sm text-slate-500 bg-white rounded-xl border border-slate-200">Tidak ada soal pada filter ini.</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map((d, idx) => {
+    const statusCls = d.isCorrect ? "bg-emerald-100 text-emerald-800" : d.selectedOption ? "bg-rose-100 text-rose-800" : "bg-slate-200 text-slate-700";
+    const statusTxt = d.isCorrect ? "✅ Benar" : d.selectedOption ? `❌ Salah (Anak jawab: ${d.selectedOption})` : "⚪ Tidak Dijawab";
+    const childAnsText = d.selectedOption && d.options && d.options[d.selectedOption] ? ` — ${escapeHtml(d.options[d.selectedOption])}` : "";
+    return `
+      <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${statusTxt}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(d.topic)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${DIFF_LABELS[d.difficulty]?.cls || ""}">${DIFF_LABELS[d.difficulty]?.text || d.difficulty}</span>
+          </div>
+          <span class="text-[11px] text-slate-500">⏱️ ${d.timeSpentSeconds || 0} dtk${d.hesitationCount > 0 ? ` • Ganti jawaban ${d.hesitationCount}x` : ""}</span>
+        </div>
+        <p class="text-sm font-bold text-slate-900">${idx + 1}. ${escapeHtml(d.questionText)}</p>
+        ${!d.isCorrect && d.selectedOption ? `<div class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"><strong>Jawaban Anak (${d.selectedOption}):</strong>${childAnsText}</div>` : ""}
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+          <div><strong>Kunci Jawaban: ${d.correctOption}.</strong> ${escapeHtml((d.options && d.options[d.correctOption]) || "")}</div>
+          <div class="text-slate-700"><strong>Pembahasan:</strong> ${escapeHtml(d.explanation)}</div>
+        </div>
+      </div>`;
+  }).join("");
 }
 
 function showHeatmapDrilldown(topic, diff) {
@@ -2584,13 +2902,25 @@ function initApp() {
         activeExam = null;
         state.profiles[activeChildId] = createEmptyProfileState(activeChildId);
         saveState();
-        syncPushToSheets(null, true);
+        syncPushToSheets(null, true, true);
         if (currentRole === "student") switchStudentTab("dashboard");
         else renderAll();
         showToast(`Data belajar ${cfg.shortName} berhasil direset ke kondisi awal (0).`);
       },
       "Ya, Reset ke 0"
     );
+  });
+
+  document.getElementById("parentHistChildFilter").addEventListener("change", renderParentHistoryFeed);
+  document.getElementById("parentHistModeFilter").addEventListener("change", renderParentHistoryFeed);
+  document.getElementById("parentHistSearch").addEventListener("input", renderParentHistoryFeed);
+  document.getElementById("btnParentRefreshHistory").addEventListener("click", () => syncPullFromSheets(false));
+  document.getElementById("btnCloseParentReview").addEventListener("click", () => document.getElementById("parentReviewModal").classList.add("hidden"));
+  document.querySelectorAll(".prfilter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentParentReviewFilter = btn.dataset.prfilter;
+      renderParentReviewModalList();
+    });
   });
 
   document.getElementById("btnModalCancel").addEventListener("click", closeConfirmModal);
