@@ -1210,6 +1210,21 @@ function mergeRemoteIntoLocalState(remote) {
   });
 }
 
+async function fetchAppsScriptJson(urlWithQuery) {
+  const res = await fetch(urlWithQuery, {
+    method: "GET",
+    redirect: "follow",
+    credentials: "omit",
+    cache: "no-store"
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const text = await res.text();
+  if (text.trim().startsWith("<")) {
+    throw new Error("AUTH_HTML");
+  }
+  return JSON.parse(text);
+}
+
 async function syncPushToSheets(latestSession = null, silent = false, forceReplace = false) {
   const url = getSyncUrl();
   if (!url) {
@@ -1222,12 +1237,9 @@ async function syncPushToSheets(latestSession = null, silent = false, forceRepla
     if (!forceReplace) {
       try {
         const sep = url.includes("?") ? "&" : "?";
-        const preRes = await fetch(url + sep + "action=load&t=" + Date.now());
-        if (preRes.ok) {
-          const preRemote = await preRes.json();
-          mergeRemoteIntoLocalState(preRemote);
-          saveState();
-        }
+        const preRemote = await fetchAppsScriptJson(url + sep + "action=load&t=" + Date.now());
+        mergeRemoteIntoLocalState(preRemote);
+        saveState();
       } catch (e) {}
     }
 
@@ -1248,18 +1260,36 @@ async function syncPushToSheets(latestSession = null, silent = false, forceRepla
       state: { settings: state.settings || { parentPin: "" }, profiles: compactProfiles },
       latestSession
     };
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    const bodyStr = JSON.stringify(payload);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        redirect: "follow",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: bodyStr
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+    } catch (postErr) {
+      // Fallback khusus browser HP (mis. iOS Safari) yang kadang memblokir baca respons redirect POST
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        redirect: "follow",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: bodyStr
+      });
+    }
     const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     updateSyncBadge("connected", `Terhubung ke Google Sheets • Terakhir sinkron pukul ${nowStr}`);
     if (!silent) showToast("Seluruh riwayat Ghazi & Arsya berhasil disinkronkan ke Google Sheets!");
     return true;
   } catch (err) {
-    updateSyncBadge("error", "Gagal mengirim ke Google Sheets. Periksa URL Web App & akses Anyone.");
+    const msg = err && err.message === "AUTH_HTML"
+      ? "Gagal sinkron: Web App meminta login Google. Pastikan 'Who has access' disetel ke Anyone (Siapa saja)."
+      : "Gagal mengirim ke Google Sheets (" + (err && err.message ? err.message : "Network/CORS") + "). Pastikan akses Web App = Anyone.";
+    updateSyncBadge("error", msg);
     if (!silent) showToast("Gagal sinkron ke Google Sheets. Data tetap aman di browser.");
     return false;
   }
@@ -1275,9 +1305,7 @@ async function syncPullFromSheets(silent = false) {
   updateSyncBadge("syncing", "Mengambil seluruh riwayat terbaru dari Google Sheets...");
   try {
     const sep = url.includes("?") ? "&" : "?";
-    const res = await fetch(url + sep + "action=load&t=" + Date.now());
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const remote = await res.json();
+    const remote = await fetchAppsScriptJson(url + sep + "action=load&t=" + Date.now());
     if (remote && !remote.empty && remote.profiles) {
       mergeRemoteIntoLocalState(remote);
       saveState();
@@ -1288,7 +1316,10 @@ async function syncPullFromSheets(silent = false) {
     if (!silent) showToast("Seluruh riwayat tes terbaru berhasil ditarik dari Google Sheets!");
     return true;
   } catch (err) {
-    updateSyncBadge("error", "Gagal menarik data dari Google Sheets. Pastikan akses Web App disetel ke Anyone.");
+    const msg = err && err.message === "AUTH_HTML"
+      ? "Gagal sinkron: Web App meminta login Google. Setel Deploy → Who has access = Anyone (Siapa saja)."
+      : "Gagal menarik data dari Google Sheets (" + (err && err.message ? err.message : "Network/CORS") + "). Coba buka di Chrome/Safari asli.";
+    updateSyncBadge("error", msg);
     if (!silent) showToast("Gagal mengambil data dari Google Sheets.");
     return false;
   }
